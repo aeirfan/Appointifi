@@ -8,6 +8,7 @@ use App\Services\GeocodingService;
 use App\Services\OpeningHoursBuilder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Validation\ValidationException;
 
 /**
  * Controller for business profile creation and editing (name/description only).
@@ -16,6 +17,7 @@ use Illuminate\Support\Facades\Auth;
 class ProfileController extends Controller
 {
     protected $geocodingService;
+
     protected $hoursBuilder;
 
     public function __construct(GeocodingService $geocodingService, OpeningHoursBuilder $hoursBuilder)
@@ -45,7 +47,6 @@ class ProfileController extends Controller
      * - hours[day][open|close] (optional H:i) for each weekday
      * - closed[day] (optional boolean) to mark a day as closed
      *
-     * @param Request $request
      * @return \Illuminate\Http\RedirectResponse
      */
     public function store(Request $request)
@@ -62,6 +63,8 @@ class ProfileController extends Controller
         ]);
 
         $user = Auth::user();
+
+        $this->validateOpeningHours($request);
 
         // Build the opening_hours JSON object per weekday
         $openingHours = $this->hoursBuilder->buildForCreate(
@@ -93,10 +96,10 @@ class ProfileController extends Controller
 
         // Provide feedback about geocoding success
         $message = 'Profile created!';
-        if (!$coordinates) {
+        if (! $coordinates) {
             $message .= ' Note: Unable to geocode your address automatically. Distance search may not work.';
         }
-        
+
         return redirect()->route('business.dashboard')
             ->with('status', $message);
     }
@@ -111,13 +114,13 @@ class ProfileController extends Controller
         $user = Auth::user();
         $business = $user->business;
 
-        if (!$business) {
+        if (! $business) {
             return redirect()->route('business.profile.create');
         }
 
         $location = $business->locations()->first();
 
-        if (!$location) {
+        if (! $location) {
             return redirect()->route('business.profile.create');
         }
 
@@ -141,7 +144,6 @@ class ProfileController extends Controller
      *
      * Expected inputs are similar to store(), including hours/closed arrays.
      *
-     * @param Request $request
      * @return \Illuminate\Http\RedirectResponse
      */
     public function updateProfile(Request $request)
@@ -149,7 +151,7 @@ class ProfileController extends Controller
         $user = Auth::user();
         $business = $user->business;
 
-        if (!$business) {
+        if (! $business) {
             return redirect()->route('business.profile.create');
         }
 
@@ -164,6 +166,8 @@ class ProfileController extends Controller
             'hours.*.close' => ['nullable', 'date_format:H:i'],
             'closed' => ['sometimes', 'array'],
         ]);
+
+        $this->validateOpeningHours($request);
 
         \DB::transaction(function () use ($business, $validated, $request) {
             // Update business details
@@ -198,5 +202,20 @@ class ProfileController extends Controller
         });
 
         return redirect()->route('business.profile.edit')->with('status', 'Business profile updated successfully!');
+    }
+
+    /**
+     * Reject opening hours where only one time is given or close <= open.
+     */
+    private function validateOpeningHours(Request $request): void
+    {
+        $errors = $this->hoursBuilder->validateInput(
+            $request->input('hours', []),
+            $request->input('closed', [])
+        );
+
+        if (! empty($errors)) {
+            throw ValidationException::withMessages(['hours' => $errors]);
+        }
     }
 }

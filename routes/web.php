@@ -1,50 +1,33 @@
 <?php
 
-use App\Http\Controllers\ProfileController;
-use App\Http\Controllers\ServiceController;
-use App\Http\Controllers\Business\DashboardController as BusinessDashboardController;
-use App\Http\Controllers\Business\ProfileController as BusinessProfileController;
-use App\Http\Controllers\Business\LocationController;
-use App\Http\Controllers\Business\AppointmentController as BusinessAppointmentController;
-use App\Http\Controllers\Business\HolidayController;
-use App\Http\Controllers\Business\RecurringBlockController;
-use App\Http\Controllers\Booking\BusinessSearchController;
 use App\Http\Controllers\Booking\AvailabilityController;
 use App\Http\Controllers\Booking\BookingController;
+use App\Http\Controllers\Booking\BusinessSearchController;
+use App\Http\Controllers\Business\AppointmentController as BusinessAppointmentController;
+use App\Http\Controllers\Business\DashboardController as BusinessDashboardController;
+use App\Http\Controllers\Business\HolidayController;
+use App\Http\Controllers\Business\LocationController;
+use App\Http\Controllers\Business\ProfileController as BusinessProfileController;
+use App\Http\Controllers\Business\RecurringBlockController;
+use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\ServiceController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
     return view('welcome');
 });
 
-// Email Testing Routes (Development Only)
-if (app()->environment('local')) {
-    Route::get('/test-email', function () {
-        $appointment = \App\Models\Appointment::with(['customer', 'business', 'service'])->latest()->first();
-        if (!$appointment) return 'No appointments found. Please create an appointment first.';
-        return new \App\Mail\BookingCreatedCustomer($appointment);
-    });
-
-    Route::get('/test-email/send', function () {
-        $appointment = \App\Models\Appointment::with(['customer', 'business', 'service'])->latest()->first();
-        if (!$appointment) return 'No appointments found. Please create an appointment first.';
-        \Illuminate\Support\Facades\Mail::to($appointment->customer->email)->send(new \App\Mail\BookingCreatedCustomer($appointment));
-        return 'Email sent! Check Mailpit at http://localhost:8025';
-    });
-}
-
-// routes/web.php
-
 // After login, this route checks role and redirects to appropriate dashboard
 Route::get('/dashboard', function () {
     if (auth()->user()->role === 'owner') {
         return redirect('/business/dashboard');
     }
+
     return redirect('/customer/dashboard');
 })->middleware(['auth'])->name('dashboard');
 
 // Customer Routes
-Route::middleware(['auth'])->group(function () {
+Route::middleware(['auth', 'role.customer'])->group(function () {
     Route::get('/customer/dashboard', function () {
         return redirect()->route('bookings.index');
     })->name('customer.dashboard');
@@ -97,10 +80,9 @@ Route::middleware(['auth', 'owner'])->prefix('business')->group(function () {
         'show' => 'business.services.show',
         'edit' => 'business.services.edit',
         'update' => 'business.services.update',
-        'destroy' => 'business.services.destroy'
+        'destroy' => 'business.services.destroy',
     ]);
 });
-
 
 Route::middleware('auth')->group(function () {
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');

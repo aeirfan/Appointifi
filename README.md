@@ -63,7 +63,7 @@ Appointifi is a dual‑sided appointment booking platform focused on the core sc
 -   **Backend**: Laravel 12
 -   **Frontend**: Blade templates, Tailwind CSS, Alpine.js
 -   **Livewire**: For dynamic UI components
--   **Database**: MySQL/PostgreSQL/SQLite
+-   **Database**: MySQL/PostgreSQL (SQLite is supported for local development/tests, but row-level locking used to prevent double-bookings requires MySQL or PostgreSQL)
 -   **Asset Bundling**: Vite
 
 ### Project Structure
@@ -228,7 +228,8 @@ Stores recurring time blocks when business is unavailable.
 
 ### Middleware
 
--   `CheckRoleOwner` - Ensures only users with role 'owner' can access business routes
+-   `CheckRoleOwner` (`owner`) - Ensures only users with role 'owner' can access business routes
+-   `CheckRoleCustomer` (`role.customer`) - Ensures only users with role 'customer' can access customer booking routes
 -   Laravel's built-in `auth` middleware for authentication
 
 ## Core Features
@@ -274,7 +275,7 @@ POST /register           - Create new user
 POST /logout             - Log out user
 ```
 
-### Customer Routes (auth middleware)
+### Customer Routes (auth + role.customer middleware)
 
 ```
 GET    /businesses                           - Browse businesses
@@ -417,9 +418,19 @@ The `BookingActionService` ensures:
 
 For development, run `npm run dev` in one terminal to watch and rebuild assets, and `php artisan serve` in another terminal to run the Laravel server.
 
+Email notifications are queued (listeners implement `ShouldQueue`), so a queue worker is also required:
+
+```bash
+php artisan queue:work
+```
+
+For local email testing, configure Mailpit (SMTP on `127.0.0.1:1025`, web UI on `http://localhost:8025`) or change `MAIL_MAILER` in `.env`. Alternatively run `composer dev`, which starts the server, queue listener, log viewer and Vite together.
+
 ### Testing
 
-Run tests with: `php artisan test`
+Install dev dependencies first (`composer install`), then run tests with: `php artisan test`
+
+The test suite uses an in-memory SQLite database and the `sync` queue driver, and covers authentication, role access, availability calculation and booking validation.
 
 ### Environment Variables
 
@@ -430,3 +441,4 @@ Key environment variables include:
 -   `APP_KEY` - Encryption key
 -   `DB_*` - Database connection settings
 -   `MAIL_*` - Email configuration (for notifications)
+-   `QUEUE_CONNECTION` - Queue backend used for queued email notifications (a queue worker must be running)

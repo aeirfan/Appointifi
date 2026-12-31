@@ -36,7 +36,7 @@
                     <h3 class="font-semibold text-lg text-gray-900 dark:text-white mb-4">Select Date</h3>
                     <form method="GET" action="{{ route('bookings.availability', [$business, $service]) }}" class="mb-6">
                         <div class="flex gap-2">
-                            <input type="date" name="date" value="{{ $date->format('Y-m-d') }}" min="{{ now()->addDay()->format('Y-m-d') }}" class="flex-1 px-4 py-3 border border-gray-300 dark:border-gray-600 rounded-lg dark:bg-gray-700 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent">
+                            <input type="date" name="date" value="{{ $date->format('Y-m-d') }}" min="{{ now()->format('Y-m-d') }}" class="flex-1 px-4 py-3 border border-gray-300 dark:border-gray-600 rounded-lg dark:bg-gray-700 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent">
                             <button type="submit" class="px-6 py-3 bg-primary-600 hover:bg-primary-700 rounded-lg text-white font-medium">Check</button>
                         </div>
                     </form>

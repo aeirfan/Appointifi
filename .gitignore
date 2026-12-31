@@ -2,10 +2,6 @@
 # Edit at https://www.gitignore.io/?templates=laravel,php,composer
 
 ### Laravel ###
-# Directory for unit tests
-__tests__/
-tests/
-
 # Environment variable configuration file
 .env
 .env.backup
@@ -157,6 +153,7 @@ Thumbs.db
 *.swp
 *.swo
 *~
+.gemini
 
 # OS generated files
 .DS_Store
@@ -168,13 +165,10 @@ ehthumbs.db
 Thumbs.db
 Thumbs.db:encryptable
 
-# Personal files
-pembetulan.md
-sidebar.md
-"ANALYSIS_PHASE.md"  
-"QUICK_START.md"  
-"SOFTWARE_DESIGN_SPECIFICATION.md"  
-"TECHNICAL_ARCHITECTURE.md"  
-"TESTING_GUIDE.md"  
-"USER_GUIDE.md" 
-"DOCUMENTATION.md" 
+# Personal scratch notes
+GEMINI.md
+QWEN.md
+z.md file
+
+# Database backups
+*.sql

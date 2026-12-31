@@ -7,6 +7,7 @@ use App\Services\GeocodingService;
 use App\Services\OpeningHoursBuilder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Validation\ValidationException;
 
 /**
  * Controller for managing business location and opening hours.
@@ -15,6 +16,7 @@ use Illuminate\Support\Facades\Auth;
 class LocationController extends Controller
 {
     protected $geocodingService;
+
     protected $hoursBuilder;
 
     public function __construct(GeocodingService $geocodingService, OpeningHoursBuilder $hoursBuilder)
@@ -34,13 +36,13 @@ class LocationController extends Controller
         $user = Auth::user();
         $business = $user->business;
 
-        if (!$business) {
+        if (! $business) {
             return redirect()->route('business.profile.create');
         }
 
         $location = $business->locations()->first();
 
-        if (!$location) {
+        if (! $location) {
             // No location yet — send them to the create profile form
             return redirect()->route('business.profile.create');
         }
@@ -52,7 +54,6 @@ class LocationController extends Controller
      * Update the business location and opening hours; re-geocode address.
      * Preserves existing opening_hours when a day's inputs are left blank.
      *
-     * @param Request $request
      * @return \Illuminate\Http\RedirectResponse
      */
     public function updateLocation(Request $request)
@@ -66,15 +67,23 @@ class LocationController extends Controller
             'hours.*.close' => ['nullable', 'date_format:H:i'],
         ]);
 
+        $hoursErrors = $this->hoursBuilder->validateInput(
+            $request->input('hours', []),
+            $request->input('closed', [])
+        );
+        if (! empty($hoursErrors)) {
+            throw ValidationException::withMessages(['hours' => $hoursErrors]);
+        }
+
         $user = Auth::user();
         $business = $user->business;
 
-        if (!$business) {
+        if (! $business) {
             return redirect()->route('business.profile.create');
         }
 
         $location = $business->locations()->first();
-        if (!$location) {
+        if (! $location) {
             // Create new location if missing
             $location = $business->locations()->create([
                 'address' => $validated['address'],

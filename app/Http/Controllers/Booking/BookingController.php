@@ -2,12 +2,13 @@
 
 namespace App\Http\Controllers\Booking;
 
+use App\Events\BookingCancelled;
 use App\Http\Controllers\Controller;
 use App\Models\Appointment;
 use App\Services\BookingActionService;
-use App\Events\BookingCancelled;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Validation\Rule;
 
 /**
  * Controller for customer booking actions:
@@ -30,14 +31,16 @@ class BookingController extends Controller
      * Validates inputs, delegates to BookingActionService for transaction handling,
      * and returns user to their bookings page with success/error message.
      *
-     * @param Request $request
      * @return \Illuminate\Http\RedirectResponse
      */
     public function store(Request $request)
     {
         $validated = $request->validate([
             'business_id' => 'required|exists:businesses,id',
-            'service_id' => 'required|exists:services,id',
+            'service_id' => [
+                'required',
+                Rule::exists('services', 'id')->where('business_id', $request->input('business_id')),
+            ],
             'start_time' => 'required|date|after:now',
         ]);
 
@@ -64,7 +67,7 @@ class BookingController extends Controller
     public function index()
     {
         $now = now();
-        
+
         $upcomingAppointments = Auth::user()
             ->appointments()
             ->with(['business', 'service'])
@@ -96,7 +99,6 @@ class BookingController extends Controller
      * Only the original customer can cancel, and only for future appointments.
      * Triggers a BookingCancelled event for email notification.
      *
-     * @param Appointment $appointment
      * @return \Illuminate\Http\RedirectResponse
      */
     public function cancel(Appointment $appointment)
